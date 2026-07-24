@@ -1,0 +1,15 @@
+import { Injectable } from "@nestjs/common";
+import { DatabaseRepository } from "./database.repository";
+import { InjectModel } from "@nestjs/mongoose";
+import { OtpDocument as TDocument, Otp } from "../model";
+import { Model } from "mongoose";
+
+
+
+@Injectable()
+export class OtpRepository extends DatabaseRepository<Otp> {
+    constructor(@InjectModel(Otp.name)  protected override readonly model:Model<TDocument>) {
+        super(model)
+    }
+
+}
