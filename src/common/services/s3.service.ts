@@ -1,9 +1,10 @@
-import { S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, DeleteObjectCommandOutput, DeleteObjectsCommand, DeleteObjectsCommandOutput, GetObjectAclCommand, GetObjectCommand, GetObjectCommandOutput, ListObjectsV2Command, ObjectCannedACL, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { StorageEnum } from "..";
 import { createReadStream } from "fs";
 import { Upload } from "@aws-sdk/lib-storage";
 import { v4 as uuid } from "uuid";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 
 @Injectable()
@@ -19,7 +20,6 @@ export class S3Service {
         })
     }
 
-  
   uploadFile = async ({
     storageApproach = StorageEnum.memory,
     Bucket = process.env.AWS_BUCKET_NAME as string,
@@ -43,7 +43,7 @@ export class S3Service {
       ContentType: file.mimetype,
     });
   
-    await this.s3Client().send(command);
+    await this.s3Client.send(command);
   
     if (!command?.input?.Key) {
       throw new BadRequestException("fail to generate uploud key")
@@ -51,7 +51,7 @@ export class S3Service {
   
     return command.input.Key;
   };
-  
+
   uploadFiles = async ({
     storageApproach = StorageEnum.memory,
     Bucket = process.env.AWS_BUCKET_NAME as string,
@@ -97,7 +97,7 @@ export class S3Service {
   
     return urls;
   };
-  
+
   uploadLargeFile = async ({
     storageApproach = StorageEnum.disk,
     Bucket = process.env.AWS_BUCKET_NAME,
@@ -112,7 +112,7 @@ export class S3Service {
     file: Express.Multer.File;
   }): Promise<string> => {
     const upload = new Upload({
-      client: this.s3Client(),
+      client: this.s3Client,
       params: {
         Bucket,
         ACL,
@@ -133,7 +133,7 @@ export class S3Service {
   
     return Key;
   };
-  
+
   createPresignedUploadLink = async ({
     Bucket = process.env.AWS_BUCKET_NAME as string,
     path = "general",
@@ -153,7 +153,7 @@ export class S3Service {
       ContentType,
     });
   
-    const url = await getSignedUrl(s3Client(), command, { expiresIn });
+    const url = await getSignedUrl(this.s3Client, command, { expiresIn });
   
     if (!url || !command?.input?.Key) {
       throw new BadRequestException("Fail to create pre signed url");
@@ -161,27 +161,27 @@ export class S3Service {
   
     return { url, key: command.input.Key };
   };
-  
+
   createGetPresignedLink = async ({
     Bucket = process.env.AWS_BUCKET_NAME as string,
     Key,
     expiresIn = Number(process.env.AWS_PRE_SIGNED_URL_EXPIRES_IN_SECONDS),
-    downloadName= "dummy",
+    filename= "dummy",
     download = "false"
   }: {
     Bucket?: string;
     Key: string;
     expiresIn?: number;
-    downloadName?: string;
+    filename?: string;
     download?: string;
   }): Promise<string > => {
     const command = new GetObjectCommand({
       Bucket,
       Key,
-      ResponseContentDisposition: download ==="true"? `attachment; filename="${downloadName || Key.split("/").pop()}"` : undefined,
+      ResponseContentDisposition: download ==="true"? `attachment; filename="${filename || Key.split("/").pop()}"` : undefined,
     });
   
-    const url = await getSignedUrl(this.s3Client(), command, { expiresIn });
+    const url = await getSignedUrl(this.s3Client, command, { expiresIn });
   
     if (!url) {
       throw new BadRequestException("Fail to create pre signed url");
@@ -202,7 +202,7 @@ export class S3Service {
       Key
     });
   
-    return await s3Client().send(command);
+    return await this.s3Client.send(command);
   };
   
   deleteFile = async ({
@@ -217,7 +217,7 @@ export class S3Service {
       Key,
     });
   
-    return await s3Client().send(command);
+    return await this.s3Client.send(command);
   };
   
   deleteFiles = async ({
@@ -244,7 +244,7 @@ export class S3Service {
       },
     });
   
-    return this.s3Client().send(command);
+    return this.s3Client.send(command);
   };
   
   listDirectoryFiles = async ({
@@ -259,7 +259,7 @@ export class S3Service {
       Prefix: `${process.env.APPLICATION_NAME}/${path}`,
     });
   
-    return s3Client().send(command);
+    return this.s3Client.send(command);
   };
   
   deleteFolderByPrefix = async ({

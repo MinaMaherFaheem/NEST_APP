@@ -1,1 +1,37 @@
-export class CreateProductDto {}
+import { Types } from "mongoose";
+import { IProduct } from "../../../common";
+import { IsMongoId, IsNumber, IsOptional, IsPositive, IsString, Length } from "class-validator";
+import { Type } from "class-transformer";
+
+
+export class CreateProductDto implements Partial<IProduct> {
+
+  @IsMongoId()
+  brand!: Types.ObjectId;
+  @IsMongoId()
+  category!: Types.ObjectId;
+
+  @Length(2,2000)
+  @IsString()
+  @IsOptional()
+  name?: string;
+  @Length(2,50000)
+  @IsString()
+  @IsOptional()
+  description?: string;
+
+  @Type(()=> Number)
+  @IsPositive()
+  @IsNumber()
+  stock!: number;
+  @Type(()=> Number)
+  @IsPositive()
+  @IsNumber()
+  @IsOptional()
+  originalPrice!: number;
+  @Type(()=> Number)
+  @IsPositive()
+  @IsNumber()
+  @IsOptional()
+  discountPercent?: number;
+}

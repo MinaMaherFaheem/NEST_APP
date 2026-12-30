@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { GenderEnum, LanguageEnum, ProviderEnum } from "../enums";
-import { OtpDocument } from "src/DB/model/otp.model";
+import { OtpDocument } from "../../DB";
+import { IProduct } from "./product.interface";
 
 
 
@@ -28,7 +29,11 @@ export interface IUser {
 
   profilePicture?: string;
 
+  freezedAt?: Date; 
+  restoredAt?: Date; 
   createdAt?: Date; 
   updatedAt?: Date; 
+
+  wishlist?: Types.ObjectId[] | IProduct[];
 
 }

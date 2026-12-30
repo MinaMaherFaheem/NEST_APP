@@ -1,4 +1,4 @@
-import { CreateOptions, DeleteResult, FlattenMaps, HydratedDocument, Model, MongooseUpdateQueryOptions, PopulateOption, ProjectionType, QueryOptions, StrictRootFilterOperators, Types, UpdateQuery, UpdateWriteOpResult } from "mongoose";
+import { ApplyBasicCreateCasting, CreateOptions, DeepPartial, DeleteResult, FlattenMaps, HydratedDocument, Model, MongooseUpdateQueryOptions, PopulateOption, PopulateOptions, ProjectionType, QueryOptions, Require_id, StrictRootFilterOperators, Types, UpdateQuery, UpdateWriteOpResult } from "mongoose";
 
 
 export type Lean<T> = FlattenMaps<T>;
@@ -13,17 +13,17 @@ export abstract class DatabaseRepository<TRowDocument , TDocument= HydratedDocum
         select
     }: {
         id?: Types.ObjectId;
-        options?: ProjectionType<TDocument> | null;
-        select?: QueryOptions<TDocument> | null;
+        options?: QueryOptions<TRowDocument> | null;
+        select?: ProjectionType<TRowDocument> | null;
     }) : Promise<TDocument | null | Lean<TDocument>> {
         const doc = this.model.findById(id).select(select || '');
-        // if (options?.populate) {
-        //     doc.populate(options.populate as PopulateOption[])
-        // }
-        // if (options?.lean) {
-        //     doc.lean(options.lean)
-        // }
-        return await doc.exec();
+        if (options?.populate) {
+            doc.populate(options.populate as PopulateOptions[])
+        }
+        if (options?.lean) {
+            doc.lean(options.lean)
+        }
+        return (await doc.exec()) as TDocument | null | Lean<TDocument>;
     }
 
     async find({
@@ -32,12 +32,12 @@ export abstract class DatabaseRepository<TRowDocument , TDocument= HydratedDocum
         select
     }: {
         filter?: StrictRootFilterOperators<TRowDocument>;
-        options?: ProjectionType<TDocument> | any | null;
-        select?: QueryOptions<TRowDocument> | null;
+        options?: QueryOptions<TRowDocument> | null;
+        select?: ProjectionType<TRowDocument> | null;
     }) : Promise<TDocument[] | [] | Lean<TDocument>[]> {
         const doc = this.model.find(filter || {}).select(select || '');
         if (options?.populate) {
-            doc.populate(options.populate)
+            doc.populate(options.populate as PopulateOptions[])
         }
         if (options?.skip) {
             doc.skip(options.skip)
@@ -67,7 +67,7 @@ export abstract class DatabaseRepository<TRowDocument , TDocument= HydratedDocum
         if (options?.lean) {
             doc.lean(options.lean)
         }
-        return await doc.exec();
+        return (await doc.exec()) as TDocument | null | Lean<TDocument>;
     }
 
     async paginate({
@@ -78,11 +78,17 @@ export abstract class DatabaseRepository<TRowDocument , TDocument= HydratedDocum
         size = 5,
     }: {
         filter: StrictRootFilterOperators<TRowDocument>;
-        options?: ProjectionType<TDocument> | undefined;
-        select?: QueryOptions<TRowDocument> | undefined;
+        options?: QueryOptions<TRowDocument> | undefined;
+        select?: ProjectionType<TRowDocument> | undefined;
         page?: number | 'all';
         size?: number;
-    }) : Promise<TDocument[] | [] | Lean<TDocument>[] | any>  {
+    }) : Promise<{
+            docsCount?: number,
+            limit?: number,
+            pages?: number,
+            currentPage?: number | undefined,
+            result: TDocument[] | Lean<TDocument>[]
+    }>  {
         let docsCount: number | undefined = undefined;
         let pages: number | undefined = undefined;
         if (page !== 'all') {
@@ -105,10 +111,9 @@ export abstract class DatabaseRepository<TRowDocument , TDocument= HydratedDocum
 
     async create({
         data,
-        options
+        options = {}
     }: {
-        data: Partial<TRowDocument>[];
-        options?: CreateOptions | undefined;
+data: DeepPartial<ApplyBasicCreateCasting<Require_id<TDocument>>>[],        options?: CreateOptions | undefined;
     }) : Promise<TDocument[]> {
         return (await this.model.create(data, options)) || [];
     }
@@ -140,7 +145,7 @@ export abstract class DatabaseRepository<TRowDocument , TDocument= HydratedDocum
         }                               
         return await this.model.updateOne(
             filter || {},
-            {...update, $inc: { __v: 1 }},
+            { $inc: { __v: 1 }, ...update},
             options
         );
     }
@@ -148,16 +153,34 @@ export abstract class DatabaseRepository<TRowDocument , TDocument= HydratedDocum
     async findOneAndUpdate({
         filter,
         update,
-        options
+        options = {new: true}
     }: {
         filter?: StrictRootFilterOperators<TRowDocument>;
         update: UpdateQuery<TDocument>;
-        options?: MongooseUpdateQueryOptions<TDocument> | null;
+        options?: QueryOptions<TDocument> | null;
     }) : Promise<TDocument | Lean<TDocument> | null> {
+        if (Array.isArray(update)) {
+            update.push({
+                $set: {
+                __v: { $add: ['__v', 1] }
+                }
+            })
+            return await this.model.findOneAndUpdate(filter || {}, update, options)   
+        }  
         return await this.model.findOneAndUpdate(
             filter || {},
             {...update, $inc: { __v: 1 }},
             options
+        );
+    }
+
+    async findOneAndDelete({
+        filter
+    }: {
+        filter?: StrictRootFilterOperators<TRowDocument>;
+    }) : Promise<TDocument | Lean<TDocument> | null> {
+        return await this.model.findOneAndDelete(
+            filter || {}
         );
     }
 

@@ -1,30 +1,28 @@
 import { Controller, Get, Headers, MaxFileSizeValidator, ParseFilePipe, Patch, Post, Req, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { UserService } from './user.service';
-import { RoleEnum, StorageEnum, User, successResponse } from 'src/common';
-import { Auth } from 'src/common/decorators/auth.decorator';
-import type { UserDocument } from 'src/DB';
 import { Observable, delay, of } from 'rxjs';
-import { PreferredLanguageInterceptor } from 'src/common/intersceptors';
 import { AnyFilesInterceptor, FileFieldsInterceptor, FileInterceptor } from '@nestjs/platform-express';
-import type { IMulterFile, IResponse } from 'src/common';
 import { cloudFileUploud } from '../../common/utils/multer/cloud.multer.options';
 import { fileValidation } from '../../common/utils/multer';
-import { IUser } from '../../common/interfaces';
 import { ProfileResponse } from './entities/user.entity';
+import { PreferredLanguageInterceptor } from '../../common/intersceptors';
+import { Auth, IResponse, RoleEnum, StorageEnum, successResponse, User } from '../../common';
+import { type UserDocument } from '../../DB';
+import { IMulterFile } from './../../common/interfaces/multer.interface';
+
 
 @Controller('user')
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @UseInterceptors(PreferredLanguageInterceptor)
-  @Auth([RoleEnum.admin, RoleEnum.user])
+  @Auth([RoleEnum.superAdmin, RoleEnum.admin, RoleEnum.user])
   @Get()
-  profile(
-    @Headers() header : any,
-    @User() user : UserDocument
-  ):Observable<any> {
-    console.log({ user });
-    return of([{ message: 'Done' }]).pipe(delay(200));
+  async profile(
+    @User() user : UserDocument,
+  ): Promise<IResponse<ProfileResponse>> {
+    const profile = await this.userService.profile(user)
+    return successResponse<ProfileResponse>({data: { profile }});
   }
 
 
@@ -41,7 +39,7 @@ export class UserController {
         fileIsRequired: true
       })
     )
-    file: IMulterFile
+    file: Express.Multer.File
   ): Promise<IResponse<ProfileResponse>> {
     const profile = await this.userService.profileImage(file, user)
     return successResponse<ProfileResponse>({ data: {profile} });

@@ -13,7 +13,7 @@ export class Token implements IToken {
 
     @Prop({ type: Types.ObjectId, ref:'User', required:true })
     createdBy: Types.ObjectId;
- 
+
 }
 
 export type TokenDocument = HydratedDocument<Token>;

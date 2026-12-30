@@ -1,19 +1,38 @@
 import { Injectable } from '@nestjs/common';
-import { UserDocument } from 'src/DB';
-import { IUser, StorageEnum } from 'src/common';
+import { S3Service } from '../../common/services';
+import { UserDocument, UserRepository } from '../../DB';
+import { StorageEnum } from '../../common';
 
 @Injectable()
 export class UserService {
-  constructor(private readonly s3Service: S3Service) {}
+  constructor(
+    private readonly s3Service: S3Service,
+    private readonly userRepository: UserRepository
+  ) {}
 
+
+    async profile(
+    user: UserDocument
+  ): Promise<UserDocument> {
+    const profile = await this.userRepository.findOne({
+      filter: { _id: user._id },
+      options: {
+        populate: [
+          { path: "wishlist" }
+        ]
+      }
+    }) as UserDocument
+
+    return profile;
+  }
 
   async profileImage(
     file: Express.Multer.File,
     user: UserDocument
   ): Promise<UserDocument> {
     user.profilePicture = await this.s3Service.uploadFile({
-      file,
       storageApproach: StorageEnum.disk,
+      file,
       path:`user/${user._id.toString()}`
     })
     await user.save();

@@ -1,18 +1,18 @@
 import { MongooseModule, Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { HydratedDocument, Types } from "mongoose";
-import { IOtp, OtpEnum, generateHash } from "src/common";
+import { generateHash, IOtp, OtpEnum } from "../../common";
 
 
 @Schema({ timestamps: true })
 export class Otp implements IOtp {
     @Prop({ type: String, required:true })
-    code: string;
+    code!: string;
 
     @Prop({ type: Date, required:true })
-    expiredAt: Date;
+    expiredAt!: Date;
 
     @Prop({ type: Types.ObjectId, ref:'User', required:true })
-    createdBy: Types.ObjectId;
+    createdBy!: Types.ObjectId;
 
     @Prop({ type: String, enum: OtpEnum, required:true })
     type: OtpEnum;

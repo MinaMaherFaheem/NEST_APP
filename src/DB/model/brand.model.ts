@@ -1,10 +1,10 @@
 import { MongooseModule, Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { HydratedDocument, Types } from "mongoose";
-import { IBrand, IUser, generateHash } from "../../common";
+import { HydratedDocument, Types, UpdateQuery } from "mongoose";
+import { IBrand, } from "../../common";
 import slugify from "slugify";
 
 
-@Schema({ timestamps: true })
+@Schema({ timestamps: true, strictQuery: true })
 export class Brand implements IBrand {
 
     @Prop({ type: String, required: true, unique: true, minlength:2, maxlength:25 })
@@ -15,7 +15,7 @@ export class Brand implements IBrand {
 
     @Prop({ type: String, required: true,  minlength:2, maxlength:25 })
     slogan: string;
-  
+
     @Prop({ type: String, required: true })
     image: string;
 
@@ -24,6 +24,12 @@ export class Brand implements IBrand {
 
     @Prop({ type: Types.ObjectId, ref:'User' })
     updatedBy: Types.ObjectId;
+
+    @Prop({ type: Date })
+    freezedAt?: Date;
+
+    @Prop({ type: Date })
+    restoredAt?: Date;
 }
 
 export type BrandDocument = HydratedDocument<Brand>;
@@ -36,6 +42,33 @@ brandSchema.pre('save', async function (next) {
     }
     // next();
 });
+
+brandSchema.pre(['updateOne','findOneAndUpdate'], async function (next) {    
+    const update = this.getUpdate() as UpdateQuery<BrandDocument>;
+    if (update.name) {
+        this.setUpdate({...update, slug:slugify(update.name)})
+    }
+
+    const query = this.getQuery();
+    if (query.paranoId === false) {
+        this.setQuery({...query})
+    }else{
+        this.setQuery({...query, freezedAt: {$exists: false}})
+    }
+    // next();
+});
+
+brandSchema.pre(['findOne','find'], async function (next) {    
+
+    const query = this.getQuery();
+    if (query.paranoId === false) {
+        this.setQuery({...query})
+    }else{
+        this.setQuery({...query, freezedAt: {$exists: false}})
+    }
+    // next();
+});
+
 
 
 export const BrandModel = MongooseModule.forFeature([{ name: Brand.name, schema: brandSchema }]);

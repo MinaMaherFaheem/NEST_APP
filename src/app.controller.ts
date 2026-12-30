@@ -20,20 +20,20 @@ export class AppController {
 
   @Get('/upload/pre-signed/*path')
   async getPreSignedAssetUrl(
-    @Query() query: { download?: 'ture' | 'false'; filename?:string },
+    @Query() query: { download?: 'true' | 'false'; filename?:string },
     @Param() params: { path: string[] }
   ) {
     const { download, filename } = query;
     const { path } = params;
     const Key = path.join('/');
-    const url = await this.s3Service.createGetPreSignedLink({ Key, download, filename });
+    const url = await this.s3Service.createGetPresignedLink({ Key, download, filename });
 
     return { message: 'Done', data: { url } };
   }
 
   @Get('/upload/*path')
   async getAsset(
-    @Query() query: { download?: 'ture' | 'false'; filename?:string },
+    @Query() query: { download?: 'true' | 'false'; filename?:string },
     @Param() params: { path: string[] },
     @Res({ passthrough: true }) res: Response
   ) {
@@ -41,14 +41,14 @@ export class AppController {
     const { path } = params;
     const Key = path.join('/');
     const s3Response = await this.s3Service.getFile({ Key });
-    if (!s3Response?.body){
-      throw new BadRequestException("Fail to fetchthis asset")
+    if (!s3Response?.Body){
+      throw new BadRequestException("Fail to fetch this asset")
     }
 
     res.set('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader('Content-type', `${s3Response.ContentType}`);
 
-    if (download === 'ture') {
+    if (download === 'true') {
       res.setHeader('Content-Disposition', `attachment; filename="${filename || Key.split('/').pop()}"`);
     }
 

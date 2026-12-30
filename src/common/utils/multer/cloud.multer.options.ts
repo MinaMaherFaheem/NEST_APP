@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { memoryStorage } from "multer";
+import { diskStorage, memoryStorage } from "multer";
 import { StorageEnum } from "../../enums/multer.enum";
 import { tmpdir } from "os";
 import type { Request } from "express";
@@ -17,7 +17,7 @@ export const cloudFileUploud = ({
 }) => {
   return {
     storage: storageApproach === StorageEnum.memory ? memoryStorage()
-    : dickStorage({
+    : diskStorage({
         destination: tmpdir(),
         filename: function (
             req: Request,
@@ -29,7 +29,7 @@ export const cloudFileUploud = ({
     }),
 
     fileFilter(req:Request, file:Express.Multer.File, callback: Function) {
-        if (validation.includes(file.mimeType)) {
+        if (validation.includes(file.mimetype)) {
             return callback(null, true)
         }
         return callback(new BadRequestException("Invalid file format"));

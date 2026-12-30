@@ -6,10 +6,10 @@ export class CreateBrandDto implements Partial<IBrand> {
     @MaxLength(25)
     @MinLength(2)
     @IsString()
-    name: string;
+    name!: string;
 
     @MaxLength(25)
     @MinLength(2)
     @IsString()
-    slogan: string;
+    slogan!: string;
 }

@@ -1,5 +1,5 @@
 import { MongooseModule, Prop, Schema, SchemaFactory, Virtual } from "@nestjs/mongoose";
-import { HydratedDocument } from "mongoose";
+import { HydratedDocument, Types } from "mongoose";
 import { OtpDocument } from "./otp.model";
 import { GenderEnum, IUser, LanguageEnum, ProviderEnum, generateHash } from "../../common";
 
@@ -30,12 +30,12 @@ export class User implements IUser {
     lastName: string;
 
     @Virtual({
-        get: function (this: User) {
+        get: function (this: HydratedDocument<User>) {
             return this.firstName + " " + this.lastName;
         },
-        set: function (value: string) {
-            const [firstName , lastName] = value.split(" ") || [];
-            this.set({ firstName , lastName });
+        set: function (this: HydratedDocument<User>, value: string) {
+            const [firstName, lastName] = value.split(" ");
+            this.set({ firstName, lastName });
         },
     })
     username: string;
@@ -97,6 +97,12 @@ export class User implements IUser {
     @Virtual()
     otp: OtpDocument[];
 
+    @Prop({type: [{ type: Types.ObjectId, ref: "Product" }]})
+    wishlist?: Types.ObjectId[];
+
+    @Prop({type: Date})
+    profilePicture?: string;
+
 }
 
 
@@ -119,14 +125,4 @@ export const UserModel = MongooseModule.forFeature([
     { name: User.name, schema: userSchema }
 ])
 
-// export const UserModel = MongooseModule.forFeatureAsync([
-//     { name: User.name, useFactory: () => {
-//         userScheme.pre('save', async function (next) {
-//             if (this.isModified('password')) {
-//                 this.password = await generateHash(this.password)
-//             }
-//             next();
-//         });
-//         return userScheme;
-//     } }
-// ])
+export const connectedSockets = new Map<string , string[]>()

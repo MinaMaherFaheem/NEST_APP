@@ -7,3 +7,5 @@ export * from './middleware';
 export * from './guards';
 export * from './modules';
 export * from './entities';
+export * from './services';
+export * from './dtos';

@@ -3,3 +3,5 @@ export * from './tokenType.decorator';
 export * from './auth.decorator';
 export * from './role.decorator';
 export * from './credential.decorator';
+export * from './update.decorator';
+export * from './ttl.decorator';

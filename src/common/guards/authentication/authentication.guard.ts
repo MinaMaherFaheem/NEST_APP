@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
-import { TokenEnum, tokenName } from "src/common";
+import { TokenEnum, tokenName, TokenService } from "../..";
+import { getSocketAuth } from "../../utils/socket";
 
 
 @Injectable()
@@ -24,9 +25,18 @@ export class AuthenticationGuard implements CanActivate {
                 req = httpCtx.getRequest();
                 authorization = req.headers.authorization;
                 break;
+            
+            case 'ws':
+                const ws_context = context.switchToWs();
+                req = ws_context.getClient();
+                authorization = getSocketAuth(req);
 
             default:
                 break
+        };
+
+        if (!authorization) {
+            return false;
         };
         const { decoded, user } = await this.tokenService.decodeToken({
             authorization,
@@ -35,4 +45,4 @@ export class AuthenticationGuard implements CanActivate {
         req.credentials = { decoded, user };
         return true;
     }
-}
+};

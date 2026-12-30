@@ -1,5 +1,6 @@
 import { IBrand } from "../../../common";
 
 export class BrandResponse {
-    brand: IBrand;
+    brand!: IBrand;
 }
+
